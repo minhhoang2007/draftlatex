@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DraftLatex</title>
+<meta name="description" content="Write maths the way you type it. DraftLatex turns it into LaTeX as you go.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233a5bd9'/%3E%3Ctext x='16' y='24' font-size='23' font-style='italic' font-family='Georgia,serif' fill='white' text-anchor='middle'%3E%E2%88%82%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">∂</span><span>DraftLatex</span></div>
+    <button class="newdoc" id="newDoc"><span>＋</span> New draft</button>
+    <div class="doclist" id="docList"></div>
+    <div class="sidefoot">
+      <button class="sidebtn" id="openRules"><span class="ico">⌘/</span> Typing rules</button>
+      <button class="sidebtn" id="toggleTheme"><span class="ico" id="themeIco">☾</span> <span id="themeLabel">Dark mode</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <input class="title" id="title" spellcheck="false" placeholder="Untitled" aria-label="Draft title">
+      <div class="actions">
+        <span class="saved" id="saved">Saved</span>
+        <button class="btn ghost" id="copyTex" title="Copy the whole draft as LaTeX">Copy LaTeX</button>
+        <div class="menuwrap">
+          <button class="btn" id="exportBtn">Export ▾</button>
+          <div class="menu" id="exportMenu">
+            <button data-x="tex">LaTeX (.tex)</button>
+            <button data-x="md">Markdown (.md)</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="tbar">
+      <div class="tgroup sz"><button id="szDown" title="Smaller text">A−</button><span id="szVal">18</span><button id="szUp" title="Larger text">A+</button></div>
+      <select id="wSel" title="Text weight">
+        <option value="300">Light</option>
+        <option value="400">Regular</option>
+        <option value="500">Medium</option>
+      </select>
+      <span class="tsep"></span>
+      <button class="tb" data-cmd="bold" title="Bold (⌘B)"><b>B</b></button>
+      <button class="tb" data-cmd="italic" title="Italic (⌘I)"><i>I</i></button>
+      <button class="tb" data-cmd="underline" title="Underline (⌘U)"><u>U</u></button>
+      <button class="tb" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+      <span class="tsep"></span>
+      <div class="palwrap"><button class="tb" id="colorBtn" title="Text colour"><span class="ca">A</span><span class="bar" id="colorBar"></span></button><div class="pal" id="colorPal"></div></div>
+      <div class="palwrap"><button class="tb" id="hlBtn" title="Highlight"><span class="hl">ab</span><span class="bar" id="hlBar"></span></button><div class="pal" id="hlPal"></div></div>
+      <span class="tsep"></span>
+      <button class="tb" data-al="justifyLeft" title="Align left"><svg viewBox="0 0 16 16"><path d="M2 3.5h12M2 6.5h8M2 9.5h12M2 12.5h8"/></svg></button>
+      <button class="tb" data-al="justifyCenter" title="Centre"><svg viewBox="0 0 16 16"><path d="M2 3.5h12M4 6.5h8M2 9.5h12M4 12.5h8"/></svg></button>
+      <button class="tb" data-al="justifyRight" title="Align right"><svg viewBox="0 0 16 16"><path d="M2 3.5h12M6 6.5h8M2 9.5h12M6 12.5h8"/></svg></button>
+      <button class="tb" data-al="justifyFull" title="Justify"><svg viewBox="0 0 16 16"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg></button>
+      <span class="tsep"></span>
+      <button class="tb wide" id="copyFx" title="Copy the formula you are editing, or the one right before the cursor">⧉ Copy formula</button>
+      <button class="tb wide" id="dsBtn" title="Large formulas (\displaystyle): limits above and below ∑, bigger fractions. Select a formula or put the cursor right after it.">∑ Large</button>
+    </div>
+
+    <div class="scroller" id="scroller">
+      <div class="page">
+        <div class="ed" id="ed" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="Draft"></div>
+      </div>
+    </div>
+
+    <footer class="hint" id="hint">
+      <span><kbd>Space</kbd> makes a formula</span>
+      <span><code>$…$</code> for formulas with spaces</span>
+      <span><code>$$…$$</code> on its own line</span>
+      <span><kbd>⌘Z</kbd> back to plain text</span>
+      <span>Click a formula or use ← → to edit it</span>
+      <span class="count" id="count"></span>
+    </footer>
+  </main>
+</div>
+
+<!-- rules drawer -->
+<div class="scrim" id="scrim"></div>
+<section class="drawer" id="drawer">
+  <div class="dhead">
+    <h2>Typing rules</h2>
+    <button class="x" id="closeRules" aria-label="Close">✕</button>
+  </div>
+  <div class="dtabs"><button class="dtab on" data-tab="rules">Active rules</button><button class="dtab" data-tab="lib">Symbol library</button></div>
+  <div class="tabbody" id="tabRules">
+  <p class="dnote">
+    Write each pattern the way <b>you</b> like to type it. <code>#1</code>, <code>#2</code> and so on are blanks.
+    A blank followed by a character takes everything up to that character, nested brackets included.
+    A blank at the end takes one thing, such as <code>(…)</code>, <code>x</code> or <code>10</code>.
+    A pattern that starts with <code>#1</code> goes between two things, like <code>#1/#2</code>.
+    Rows with a lock are built in and can't be changed.
+  </p>
+  <div class="tester">
+    <input id="testIn" spellcheck="false" placeholder="Try it: sqrt[3](floor(n/2)) + x^(k+1)">
+    <div class="testout"><div id="testMath"></div><code id="testTex"></code></div>
+  </div>
+  <div class="dtools">
+    <input id="ruleFilter" placeholder="Search rules…" spellcheck="false">
+    <button class="btn sm" id="addRule">＋ Add</button>
+    <button class="btn ghost sm" id="resetRules">Reset</button>
+  </div>
+  <label class="chk setting"><input type="checkbox" id="optWords"> Convert plain words too (<code>alpha</code>, <code>pi</code>…). Leave this off if your text uses those words.</label>
+  <div class="rulehead"><span></span><span>You type</span><span>LaTeX</span><span>Example</span><span></span></div>
+  <div class="rules" id="rules"></div>
+  </div>
+  <div class="tabbody" id="tabLib" hidden>
+    <p class="dnote">Less common symbols. They start switched off so they don't get in the way of normal typing. Search by name in English or Vietnamese (<i>union</i>, <i>vector</i>, <i>dao ham</i>), then press <b>Add</b>. You can change how you type it afterwards under Active rules.</p>
+    <input class="libfilter" id="libFilter" placeholder="Search symbols…" spellcheck="false">
+    <div class="liblist" id="libList"></div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="engine.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>
