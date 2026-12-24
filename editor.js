@@ -12,7 +12,7 @@
     get(k, d) { try { const v = localStorage.getItem('dl.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('dl.' + k, JSON.stringify(v)); } catch (e) { return false; } return true; },
   };
-  let settings = Object.assign({ theme: 'light', wordRules: false, size: 18, weight: 400 }, store.get('settings', {}));
+  let settings = Object.assign({ theme: 'light', wordRules: false, face: 'serif', size: 18, weight: 400 }, store.get('settings', {}));
   let rules = store.get('rules', null) || E.DEFAULT_RULES.map(r => ({ ...r }));
   // v2: compact defaults. Keep anything the user added themselves.
   if (store.get('rulesVer', 1) < 2) {
@@ -304,22 +304,21 @@
     const M = (raw, d) => { const x = E.translateAll(raw, E.compile(E.DEFAULT_RULES)).tex; return { r: raw, x, d: d ? 1 : 0, ds: wantsBig(x) ? 1 : 0 }; };
     return {
       id: uid(), title: 'Start here', updated: Date.now(), lines: [
-        [{ t: 'Just write. When you type something that looks like maths and press space, it turns into a formula.' }],
+        [{ t: 'Write as you normally would. Type some maths, press space, and it becomes a formula.' }],
         [],
-        [{ t: 'sqrt(n) → ' }, M('sqrt(n)'), { t: ',   sqrt[3](x+1) → ' }, M('sqrt[3](x+1)'), { t: ',   floor(n/2) → ' }, M('floor(n/2)')],
-        [{ t: 'x^(n+1) → ' }, M('x^(n+1)'), { t: ',   (a+b)/(c+d) → ' }, M('(a+b)/(c+d)'), { t: ',   int[0,1] → ' }, M('int[0,1]')],
-        [{ t: 'mat[2,3] → ' }, M('mat[2,3]'), { t: ' (fill in the boxes),   lim[x->0] → ' }, M('lim[x->0]'), { t: ',   sum[i=1,n] → ' }, M('sum[i=1,n]')],
+        [{ t: 'sqrt(x^2+1)  becomes  ' }, M('sqrt(x^2+1)')],
+        [{ t: '(a+b)/(c+d)  becomes  ' }, M('(a+b)/(c+d)')],
+        [{ t: 'int[0,1]  becomes  ' }, M('int[0,1]')],
+        [{ t: 'mat[2,3]  becomes  ' }, M('mat[2,3]'), { t: '  with boxes to fill in' }],
         [],
-        [{ t: 'If the formula has spaces in it, put it between dollar signs:  ' }, M('sum_(i=1)^n i = n(n+1)/2'), { t: '.' }],
-        [{ t: 'Use $$ … $$ to give it a line of its own:' }],
+        [{ t: 'Formulas with spaces go between dollar signs, like ' }, M('sum_(i=1)^n i = n(n+1)/2'), { t: '.' }],
+        [{ t: 'Two dollar signs on each side put a formula on its own line:' }],
         [M('int_0^1 x^2 dx = 1/3', 1)],
+        [{ t: 'To change a formula, click it or step into it with the arrow keys. Press Enter when you’re done.' }],
+        [{ t: keys('If something changed that you wanted left alone, ⌘Z brings your text back.') }],
+        [{ t: keys('For more symbols, or to add shortcuts of your own, open Typing rules (⌘/).') }],
         [],
-        [{ t: 'Click a formula, or walk into it with ← and →, to edit it in place. The arrow keys move between limits, indices and matrix cells. Enter or Esc takes you back out.' }],
-        [{ t: keys('Converted something you didn’t mean? ⌘Z turns it back into what you typed.') }],
-        [{ t: 'Real LaTeX, like \\frac{1}{2}, works too, but only between dollar signs.' }],
-        [{ t: keys('Missing a symbol? Open Typing rules (⌘/), go to the Symbol library and add it.') }],
-        [],
-        [{ t: 'Try it on the line below:' }],
+        [{ t: 'Your turn:' }],
         [],
       ],
     };
@@ -402,7 +401,7 @@
     d.updated = Date.now();
     if (!persist(d)) { // storage full or blocked: say so instead of pretending
       $('saved').textContent = 'Not saved';
-      toast('Couldn’t save: this browser’s storage is full or blocked. Export the draft so you don’t lose it.', 6000);
+      toast('This draft couldn’t be saved because the browser’s storage is full or blocked. Export it now to keep a copy.', 6000);
       return;
     }
     dirty = false;
@@ -451,11 +450,13 @@
   }
 
   /** Lines near the caret render normally; the rest use content-visibility (it confuses the caret if applied there). */
-  let liveLines = [];
+  let composing = false;
+  let liveLines = [], caretLine = null;
   function updateLiveLines() {
     ed.classList.toggle('long', ed.childElementCount > LONG);
     const sel = getSelection();
     const line = sel.rangeCount && ed.contains(sel.anchorNode) ? lineOf(sel.anchorNode) : null;
+    if (line !== caretLine && !composing && !editChip) { closeGap(caretLine); caretLine = line; }
     const want = [];
     if (line && line.nodeType === 1) {
       want.push(line);
@@ -509,6 +510,11 @@
     setCaret(ctx.node, off);
   }
 
+  /** Drop the invisible caret anchor behind a formula on its own line once the caret has left; it would show as an empty row. */
+  function closeGap(line) {
+    if (!line || line.nodeType !== 1 || !line.isConnected || !line.querySelector(':scope > .m.disp')) return;
+    [...line.childNodes].forEach(n => { if (n.nodeName === 'BR' || (n.nodeType === 3 && !n.data.replace(/[\u200b\s]/g, ''))) n.remove(); });
+  }
   /** Merge split text nodes in the current line only (normalizing the whole editor costs O(document)). */
   function normalizeHere() {
     const sel = getSelection();
@@ -798,7 +804,6 @@
   }
 
   // ---------------------------------------------------------------- editor events
-  let composing = false;
   const fromMath = e => !!(e.target && e.target.closest && e.target.closest('math-field'));
   ed.addEventListener('compositionstart', e => { if (fromMath(e)) return; composing = true; });
   ed.addEventListener('compositionend', e => {
@@ -980,7 +985,7 @@
   }
   function enterEdit(chip, opt) {
     if (!MF) {
-      loadMF().then(() => { if (chip.isConnected && !editChip) enterEdit(chip, opt); }, () => toast('The formula editor could not load. Is the vendor folder next to index.html?', 4000));
+      loadMF().then(() => { if (chip.isConnected && !editChip) enterEdit(chip, opt); }, () => toast('The formula editor didn’t load. Check that the vendor folder is next to index.html.', 4000));
       return;
     }
     if (editChip) exitEdit(null);
@@ -1213,7 +1218,7 @@
   $('ruleFilter').oninput = () => renderRules();
   $('addRule').onclick = () => { $('ruleFilter').value = ''; rules.unshift({ pat: '', tex: '', on: true }); rulesChanged(); renderRules(true); $('rules').scrollTop = 0; };
   $('resetRules').onclick = () => {
-    if (!confirm('Go back to the default rules? Any rules you added will be lost.')) return;
+    if (!confirm('Go back to the original rules? The ones you added will be removed.')) return;
     rules = E.DEFAULT_RULES.map(r => ({ ...r })); rulesChanged(); renderRules();
   };
   function refreshTester() {
@@ -1228,14 +1233,17 @@
 
   // ---------------------------------------------------------------- fonts
   const FACES = [['inter-latin-wght-normal.woff2', 'normal'], ['inter-latin-wght-italic.woff2', 'italic']];
-  /** Make formulas use the text font: letters, digits and + = ( ) come from it; big symbols stay KaTeX. */
+  /** Serif text goes with LaTeX's own maths letters. With sans text, formulas borrow their letters and digits from it. */
   function applyFont() {
     const root = document.documentElement.style;
     root.setProperty('--fs', settings.size + 'px');
     root.setProperty('--fw', settings.weight);
+    const sans = settings.face === 'sans';
+    document.documentElement.classList.toggle('sans', sans);
+    $('fSel').value = sans ? 'sans' : 'serif';
     $('wSel').value = String(settings.weight);
     $('szVal').textContent = settings.size;
-    if ($('mathFont')) return; // the faces below never change
+    if (!sans || $('mathFont')) { if ($('mathFont')) $('mathFont').media = sans ? 'all' : 'not all'; return; }
     let css = '';
     // declare one face per exact weight so it ties with KaTeX's own faces and (being defined later) wins
     FACES.forEach(([file, style]) => {
@@ -1252,6 +1260,7 @@
     st.id = 'mathFont'; st.textContent = css;
     document.head.appendChild(st);
   }
+  $('fSel').onchange = () => { settings.face = $('fSel').value; store.set('settings', settings); applyFont(); };
   $('wSel').onchange = () => { settings.weight = +$('wSel').value; store.set('settings', settings); applyFont(); };
   $('szDown').onclick = () => { settings.size = Math.max(13, settings.size - 1); store.set('settings', settings); applyFont(); };
   $('szUp').onclick = () => { settings.size = Math.min(30, settings.size + 1); store.set('settings', settings); applyFont(); };
@@ -1394,10 +1403,10 @@
   $('copyFx').addEventListener('mousedown', e => e.preventDefault());
   $('copyFx').onclick = () => {
     const chip = editChip || targetChips()[0];
-    if (!chip) { toast('Put the cursor in a formula, or right after one, to copy it'); return; }
+    if (!chip) { toast('Click a formula first, or put the cursor right after one'); return; }
     const tex = editChip ? stripDs(mfTex(editMf)) : chip.dataset.tex;
     copyText(fullTex(cleanTex(tex), !!chip.dataset.ds));
-    toast('Formula copied as LaTeX');
+    toast('Formula copied');
     if (editMf) editMf.focus();
   };
   $('dsBtn').onclick = () => {
@@ -1408,7 +1417,7 @@
       editMf.focus(); refreshToolbar(); return;
     }
     const chips = targetChips();
-    if (!chips.length) { toast('Select a formula, or put the cursor right after one'); return; }
+    if (!chips.length) { toast('Click a formula first, or put the cursor right after one'); return; }
     pushUndo('op');
     const on = !chips.every(c => c.dataset.ds);
     chips.forEach(c => setChipDs(c, on));
@@ -1473,7 +1482,7 @@
       };
       box.appendChild(card); n++;
     });
-    if (!n) box.innerHTML = '<div class="libempty">Nothing found. You can add your own on the Active rules tab.</div>';
+    if (!n) box.innerHTML = '<div class="libempty">No match. You can add it yourself under Your rules.</div>';
   }
   $('libFilter').oninput = renderLibrary;
   function showTab(t) {
@@ -1493,7 +1502,7 @@
     docs.push(d); persist(d); openDoc(d.id);
     $('title').focus();
   };
-  $('copyTex').onclick = () => { copyText(toLatexBody(serialize())); toast('Copied as LaTeX'); };
+  $('copyTex').onclick = () => { copyText(toLatexBody(serialize())); toast('Draft copied as LaTeX'); };
   document.addEventListener('mousedown', e => { if (!e.target.closest('.menuwrap')) $('exportMenu').classList.remove('open'); });
   $('exportBtn').onclick = () => $('exportMenu').classList.toggle('open');
   $('exportMenu').onclick = e => {

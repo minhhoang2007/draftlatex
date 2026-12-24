@@ -295,6 +295,14 @@
     return tex.replace(/#(R?)([1-9])/g, (_, r, n) => (r ? rows(raws && raws[n], C, st) : holes[n] != null ? holes[n] : ''));
   }
 
+  const TALL = /\\(?:[dt]?frac|binom|sum|prod|int|begin)/;
+  /** Brackets grow with what is inside, unless the writer is already using LaTeX of their own. */
+  const wrap = (open, inner, close, raw) => (TALL.test(inner) && !raw.includes('\\') && !/[&;]/.test(inner)
+    ? '\\left' + open + ' ' + inner + ' \\right' + close : open + inner + close);
+
+  // words that read as words inside a formula:  $x in RR and x > 0$
+  const TEXT_WORDS = new Set('if and or for all any every some where when with then such that is otherwise else iff on mod khi thì và hoặc với mọi'.split(' '));
+
   /** Read a \command at `pos`, with its arguments when `args` is set or they must stay untouched. */
   function readCmd(s, pos, C, st, args) {
     let j = pos + 1;
@@ -425,7 +433,9 @@
         const j = findClose(s, i);
         if (j >= 0) {
           const inner = translate(s.slice(i + 1, j), C, st);
-          const tex = c + inner + s[j]; // keep the bracket that was typed: [0,1) is not [0,1]
+          // keep the bracket that was typed: [0,1) is not [0,1]
+          const own = c === '{' || /^(left|right|middle)$/.test((units[units.length - 1] || {}).name || '');
+          const tex = own ? c + inner + s[j] : wrap(c, inner, s[j], s.slice(i, j));
           units.push({ k: 'group', open: c, bare: s[j] === OPEN[c] && c !== '[', inner, raw: s.slice(i, j + 1), tex });
           i = j + 1; continue;
         }
@@ -435,15 +445,24 @@
         const j = findLit(s, i + 1, '|');
         if (j > i + 1) {
           const inner = translate(s.slice(i + 1, j), C, st);
-          units.push({ k: 'group', open: '|', inner, raw: s.slice(i, j + 1), tex: '|' + inner + '|' });
+          units.push({ k: 'group', open: '|', inner, raw: s.slice(i, j + 1), tex: wrap('|', inner, '|', s.slice(i, j)) });
           i = j + 1; continue;
         }
       }
       if ((c === '!' || c === "'") && isOperandUnit(prev)) { units.push({ k: 'post', raw: c, tex: c }); i++; continue; } // n!, f'
       if (isWordCh(c)) {
         let j = i; while (isWordCh(s[j])) j++;
-        const w = s.slice(i, j);
-        units.push({ k: 'word', raw: w, tex: FOREIGN.test(w) ? '\\text{' + w + '}' : w }); // maths fonts have no accented letters
+        const w = s.slice(i, j), before = !prev || prev.k === 'sp', after = j >= s.length || /\s/.test(s[j]);
+        const alone = before && after && (prev || j < s.length); // a separate word, with a space next to it
+        let tex = w;
+        if (alone && w === 'in') { units.push({ k: 'op', raw: w, tex: '\\in' }); i = j; continue; }
+        if (FOREIGN.test(w) || (alone && TEXT_WORDS.has(w)) || w === 'otherwise') { // maths fonts would set these as a string of variables
+          const last = units[units.length - 2];
+          tex = '\\text{' + (prev && before && !(last && last.text) ? ' ' : '') + w + (j < s.length && after ? ' ' : '') + '}';
+          units.push({ k: 'op', text: true, raw: w, tex });
+        } else if (/^d[a-zA-Z]$/.test(w) && prev && prev.raw !== '\\,' && units.some(u => /^\s*\\i{0,2}(?:nt|int|oint)/.test(u.tex)) && !/[/]/.test(s[j] || '') && prev.raw !== '/') {
+          units.push({ k: 'word', raw: w, tex: '\\,' + w }); // the usual thin space before dx
+        } else units.push({ k: 'word', raw: w, tex: w });
         i = j; continue;
       }
       if (isDigit(c)) {

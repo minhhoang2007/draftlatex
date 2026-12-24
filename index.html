@@ -40,6 +40,10 @@
 
     <div class="tbar">
       <div class="tgroup sz"><button id="szDown" title="Smaller text">A−</button><span id="szVal">18</span><button id="szUp" title="Larger text">A+</button></div>
+      <select id="fSel" title="Font">
+        <option value="serif">Serif</option>
+        <option value="sans">Sans</option>
+      </select>
       <select id="wSel" title="Text weight">
         <option value="300">Light</option>
         <option value="400">Regular</option>
@@ -59,8 +63,8 @@
       <button class="tb" data-al="justifyRight" title="Align right"><svg viewBox="0 0 16 16"><path d="M2 3.5h12M6 6.5h8M2 9.5h12M6 12.5h8"/></svg></button>
       <button class="tb" data-al="justifyFull" title="Justify"><svg viewBox="0 0 16 16"><path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12"/></svg></button>
       <span class="tsep"></span>
-      <button class="tb wide" id="copyFx" title="Copy the formula you are editing, or the one right before the cursor">⧉ Copy formula</button>
-      <button class="tb wide" id="dsBtn" title="Large formulas (\displaystyle): limits above and below ∑, bigger fractions. Select a formula or put the cursor right after it.">∑ Large</button>
+      <button class="tb wide" id="copyFx" title="Copy this formula as LaTeX">⧉ Copy formula</button>
+      <button class="tb wide" id="dsBtn" title="Make this formula large, with limits above and below">∑ Large</button>
     </div>
 
     <div class="scroller" id="scroller">
@@ -70,11 +74,11 @@
     </div>
 
     <footer class="hint" id="hint">
-      <span><kbd>Space</kbd> makes a formula</span>
-      <span><code>$…$</code> for formulas with spaces</span>
-      <span><code>$$…$$</code> on its own line</span>
-      <span><kbd>⌘Z</kbd> back to plain text</span>
-      <span>Click a formula or use ← → to edit it</span>
+      <span><kbd>Space</kbd> turns maths into a formula</span>
+      <span><code>$…$</code> formula with spaces</span>
+      <span><code>$$…$$</code> formula on its own line</span>
+      <span><kbd>⌘Z</kbd> undo</span>
+      <span>Click a formula to edit it</span>
       <span class="count" id="count"></span>
     </footer>
   </main>
@@ -87,14 +91,11 @@
     <h2>Typing rules</h2>
     <button class="x" id="closeRules" aria-label="Close">✕</button>
   </div>
-  <div class="dtabs"><button class="dtab on" data-tab="rules">Active rules</button><button class="dtab" data-tab="lib">Symbol library</button></div>
+  <div class="dtabs"><button class="dtab on" data-tab="rules">Your rules</button><button class="dtab" data-tab="lib">Symbol library</button></div>
   <div class="tabbody" id="tabRules">
   <p class="dnote">
-    Write each pattern the way <b>you</b> like to type it. <code>#1</code>, <code>#2</code> and so on are blanks.
-    A blank followed by a character takes everything up to that character, nested brackets included.
-    A blank at the end takes one thing, such as <code>(…)</code>, <code>x</code> or <code>10</code>.
-    A pattern that starts with <code>#1</code> goes between two things, like <code>#1/#2</code>.
-    Rows with a lock are built in and can't be changed.
+    Teach DraftLatex to read the way <b>you</b> type. On the left is what you type, on the right the LaTeX you get, and <code>#1</code>, <code>#2</code> stand for the parts that change.
+    For example, <code>pow(#1,#2)</code> can become <code>{#1}^{#2}</code>. Rows with a lock are built in.
   </p>
   <div class="tester">
     <input id="testIn" spellcheck="false" placeholder="Try it: sqrt[3](floor(n/2)) + x^(k+1)">
@@ -105,12 +106,12 @@
     <button class="btn sm" id="addRule">＋ Add</button>
     <button class="btn ghost sm" id="resetRules">Reset</button>
   </div>
-  <label class="chk setting"><input type="checkbox" id="optWords"> Convert plain words too (<code>alpha</code>, <code>pi</code>…). Leave this off if your text uses those words.</label>
+  <label class="chk setting"><input type="checkbox" id="optWords"> Also convert names on their own, like <code>alpha</code> and <code>pi</code></label>
   <div class="rulehead"><span></span><span>You type</span><span>LaTeX</span><span>Example</span><span></span></div>
   <div class="rules" id="rules"></div>
   </div>
   <div class="tabbody" id="tabLib" hidden>
-    <p class="dnote">Less common symbols. They start switched off so they don't get in the way of normal typing. Search by name in English or Vietnamese (<i>union</i>, <i>vector</i>, <i>dao ham</i>), then press <b>Add</b>. You can change how you type it afterwards under Active rules.</p>
+    <p class="dnote">More symbols, switched off until you need them. Search in English or Vietnamese (<i>union</i>, <i>dao ham</i>) and press <b>Add</b>.</p>
     <input class="libfilter" id="libFilter" placeholder="Search symbols…" spellcheck="false">
     <div class="liblist" id="libList"></div>
   </div>

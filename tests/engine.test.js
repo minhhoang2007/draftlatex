@@ -20,13 +20,24 @@ test('maths converts to the right LaTeX', () => {
     'x^2y^2': 'x^{2}y^{2}', 'x_1y_1': 'x_{1}y_{1}', 'a_nb_n': 'a_{n}b_{n}', 'e^-x^2': 'e^{-x^{2}}', '2^2^n': '2^{2^{n}}',
     'n!/(k!(n-k)!)': '\\frac{n!}{k!(n-k)!}', "f'(x)/2": "\\frac{f'(x)}{2}", '|x|/2': '\\frac{|x|}{2}',
     'x<=n/2': 'x\\le\\frac{n}{2}', '1/2*x': '\\frac{1}{2}\\cdot x', 'sum[i=1,n]1/i': '\\sum_{i=1}^{n}\\frac{1}{i}',
-    'lim[x->0]sin(x)/x': '\\lim_{x\\to 0}\\frac{\\sin(x)}{x}', 'x+[0,1/2)': 'x+[0,\\frac{1}{2})', 'A^*': null, 'A^+': 'A^{+}', 'x^*': 'x^{*}',
+    'lim[x->0]sin(x)/x': '\\lim_{x\\to 0}\\frac{\\sin(x)}{x}', 'x+[0,1/2)': 'x+\\left[ 0,\\frac{1}{2} \\right)', '(1+1/n)^n': '\\left( 1+\\frac{1}{n} \\right)^{n}', 'sin(x/2)': '\\sin\\left( \\frac{x}{2} \\right)', 'A^*': null, 'A^+': 'A^{+}', 'x^*': 'x^{*}',
     'dy/dx': '\\frac{dy}{dx}', 'AB/CD': '\\frac{AB}{CD}', '2pi': '2\\pi', '1,2,...,n': '1,2,\\dots,n', '(x^2 + 1)': '(x^{2} + 1)', 'sqrt(a / b)': '\\sqrt{\\frac{a}{b}}',
   };
   for (const [src, want] of Object.entries(cases)) {
     assert.equal(converts(src), true, src);
     if (want) assert.equal(tex(src), want, src);
   }
+});
+
+test('words and spacing inside $...$', () => {
+  assert.equal(tex('x in RR'), 'x \\in \\mathbb{R}');
+  assert.equal(tex('x > 0 and y > 0'), 'x > 0 \\text{ and } y > 0');
+  assert.equal(tex('f(x) = 0 for all x'), 'f(x) = 0 \\text{ for } \\text{all } x');
+  assert.equal(tex('cases(x, if x>0; 0, otherwise)'), '\\begin{cases} x & \\text{if } x>0 \\\\ 0 & \\text{otherwise} \\end{cases}');
+  assert.equal(tex('int_0^1 x^2 dx'), '\\int_{0}^{1} x^{2} \\,dx');
+  assert.equal(tex('int f(x) dx/dt'), '\\int f(x) \\frac{dx}{dt}');
+  assert.equal(tex('dy/dx + ab'), '\\frac{dy}{dx} + ab');
+  assert.equal(tex('\\int f\\,dx'), '\\int f\\,dx');
 });
 
 test('real LaTeX is left alone', () => {

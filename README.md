@@ -1,6 +1,6 @@
 # DraftLatex
 
-A text editor that turns typed maths into LaTeX. Type `sqrt(n)`, press space, and it becomes a formula.
+Type maths in plain text and get LaTeX as you go. Write `sqrt(n)`, press space, and it becomes a formula.
 
 ![DraftLatex with a short note open](docs/screenshot.png)
 
@@ -28,12 +28,14 @@ A few more things to know:
 - If a formula has spaces in it, put it between dollar signs: `$sum_(i=1)^n i = n(n+1)/2$`. Use `$$ ... $$` to give it its own line.
 - Click a formula to edit it in place, or walk into it with the arrow keys. Enter or Esc takes you out.
 - If something converts when you didn't want it to, press Cmd+Z (Ctrl+Z on Windows) to get your text back.
+- Words such as `in`, `and` and `if` read as words inside a formula: `$x in RR and x > 0$`.
+- Text comes in a serif or a sans font. Pick one in the toolbar.
 - Words like `sum` or `log` on their own stay as words. Dates, links, file names and things like `and/or` are left alone too.
 - Real LaTeX works between dollar signs.
 
 ## Your own rules
 
-Press Cmd+/ (Ctrl+/) to open the typing rules. Each rule is a pattern and the LaTeX it turns into, with `#1`, `#2` as blanks. For example, `pow(#1,#2)` can become `{#1}^{#2}`. There is also a library of less common symbols you can switch on.
+Press Cmd+/ (Ctrl+/) to open the typing rules. Each rule is a pattern and the LaTeX it turns into, with `#1`, `#2` as blanks. For example, `pow(#1,#2)` can become `{#1}^{#2}`. Less common symbols are in the symbol library, ready to switch on.
 
 ## Saving and exporting
 
@@ -45,4 +47,4 @@ There is no build step. `engine.js` turns typed text into LaTeX, and `editor.js`
 
 ## Licence
 
-MIT. The bundled libraries keep their own licences: [KaTeX](https://katex.org) and [MathLive](https://mathlive.io) are MIT, and the Inter font is under the SIL Open Font License. Copies are in the `vendor` folder.
+MIT. The bundled libraries keep their own licences: [KaTeX](https://katex.org) and [MathLive](https://mathlive.io) are MIT, and the Source Serif 4 and Inter fonts are under the SIL Open Font License. Copies are in the `vendor` folder.
